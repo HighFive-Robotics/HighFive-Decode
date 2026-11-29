@@ -1,46 +1,81 @@
 package org.firstinspires.ftc.teamcode.Core.Module.Intake;
 
-import static org.firstinspires.ftc.teamcode.Constants.DeviceNames.breakBeamIntakeNameDown;
-import static org.firstinspires.ftc.teamcode.Constants.DeviceNames.breakBeamIntakeNameUp;
+import static org.firstinspires.ftc.teamcode.Constants.DeviceNames.intakeMotorName;
+import static org.firstinspires.ftc.teamcode.Constants.DeviceNames.intakeServoName;
+import static org.firstinspires.ftc.teamcode.Constants.IntakeConstants.ActiveIntake.collectPower;
+import static org.firstinspires.ftc.teamcode.Constants.IntakeConstants.ActiveIntake.pushPower;
+import static org.firstinspires.ftc.teamcode.Constants.IntakeConstants.ActiveIntake.spitPower;
+import static org.firstinspires.ftc.teamcode.Constants.IntakeConstants.ActiveIntake.waitPower;
 
-import com.qualcomm.robotcore.hardware.DigitalChannel;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Core.Hardware.HighModule;
+import org.firstinspires.ftc.teamcode.Core.Hardware.HighMotor;
+import org.firstinspires.ftc.teamcode.Core.Hardware.HighServo;
 
 public class Intake extends HighModule {
-    
-    public IntakeMotor intakeMotor;
-    public DigitalChannel breakBeamDown, breakBeamUp;
 
-    ElapsedTime timer = new ElapsedTime();
+    public static States state = States.Wait;
+    public HighServo intakeServo;
+    public HighMotor intakeMotor;
+    private double powerServo = waitPower;
+    private double powerMotor = waitPower;
 
-    public boolean isFull = false, isPartial = false, canStop = true;
-
-    public Intake(HardwareMap hwMap) {
-        intakeMotor = new IntakeMotor(hwMap);
-        breakBeamUp = hwMap.get(DigitalChannel.class, breakBeamIntakeNameUp);
-        breakBeamUp.setMode(DigitalChannel.Mode.INPUT);
-        breakBeamDown = hwMap.get(DigitalChannel.class, breakBeamIntakeNameDown);
-        breakBeamDown.setMode(DigitalChannel.Mode.INPUT);
+    public enum States {
+        Collect,
+        Wait,
+        Spit,
+        PushOne,
+        Push
     }
 
-    public void setPower(IntakeMotor.States state){
-        intakeMotor.setState(state);
+    public Intake(HardwareMap hardwareMap) {
+        intakeServo = new HighServo(hardwareMap.get(CRServo.class, intakeServoName), HighServo.RunMode.ContinuousRotation);
+        intakeMotor = new HighMotor(hardwareMap.get(DcMotorEx.class, intakeMotorName), HighMotor.RunMode.Standard, false, false);
+        powerServo = waitPower;
+        powerMotor = waitPower;
+        intakeServo.setPower(powerServo);
+        intakeMotor.setPower(powerMotor);
     }
 
-    public void setPower(double power){
-        intakeMotor.setPower(power);
+    public void setState(States state) {
+        Intake.state = state;
+        switch (state) {
+            case Collect:
+                powerServo = collectPower;
+                powerMotor = collectPower;
+                break;
+            case Wait:
+                powerServo = waitPower;
+                powerMotor = waitPower;
+                break;
+            case Spit:
+                powerServo = spitPower;
+                powerMotor = spitPower;
+                break;
+            case Push:
+                powerServo = spitPower;
+                powerMotor = pushPower;
+                break;
+            case PushOne:
+                powerServo = collectPower;
+                powerMotor = pushPower;
+                break;
+        }
+    }
+
+    public States getState() {
+        return state;
     }
 
     @Override
     public void update() {
+        intakeServo.setPower(powerServo);
+        intakeMotor.setPower(powerMotor);
+        intakeServo.update();
         intakeMotor.update();
-        if(timer.milliseconds() >= 150){
-            isFull = breakBeamUp.getState() && breakBeamDown.getState();
-            isPartial = breakBeamUp.getState();
-            timer.reset();
-        }
     }
 }

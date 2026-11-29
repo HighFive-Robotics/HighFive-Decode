@@ -69,7 +69,7 @@ public class HighMotor {
     public DcMotorEx motor;
     public final PIDFController pidfController = new PIDFController(0,0,0,0);
     public final SquidController squidController = new SquidController(0,0,0,0);
-    public final VelocityPID pidfVelocity = new VelocityPID(0,0,0,0,0,0,timer);
+    public final VelocityPID pidfVelocity = new VelocityPID(0,0,0,0,0,0);
     private double lastPower = -2, power;
     private double multiplier = 1.0;
     private final double epsilon = 1e-5;
@@ -202,7 +202,7 @@ public class HighMotor {
         setReverseEncoder(reverseEncoder);
     }
 
-    /**
+        /**
      * wow
      * @param runMode yes
      */
